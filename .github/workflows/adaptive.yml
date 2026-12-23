@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ python3-dev python3-numpy python3-cython python3-pytest
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ python3-dev python3-numpy cython3 python3-pytest
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTVM_TIRX_USE_LLVM=OFF -DTVM_TIRX_USE_CUDA=OFF -DTVM_FFI_USE_LIBBACKTRACE=OFF -DTVM_FFI_BACKTRACE_ON_SEGFAULT=OFF -DTVM_FFI_BUILD_PYTHON_MODULE=ON
       - run: cmake --build build --parallel 2
       - run: mkdir -p .local/python && cp -a 3rdparty/tvm-tirx/3rdparty/tvm-ffi/python/tvm_ffi .local/python/ && cp build/lib/core*.so .local/python/tvm_ffi/ && mkdir -p .local/python/tvm_ffi/include/dlpack && cp -a 3rdparty/tvm-tirx/3rdparty/tvm-ffi/include/. .local/python/tvm_ffi/include/ && cp -a 3rdparty/tvm-tirx/3rdparty/tvm-ffi/3rdparty/dlpack/include/dlpack/. .local/python/tvm_ffi/include/dlpack/
