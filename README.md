@@ -44,7 +44,7 @@ Compiler choices depend on loop structure, arithmetic intensity, memory traffic,
 
 ### Methodology, Experimental Setup, and Results
 
-Run `python benchmarks/adaptive_cpu.py` with a locally built TVM-TIRx compiler and C target. It uses deterministic float32 elementwise, reduction, matrix-multiplication, and multi-intermediate-chain tensors, with five compile samples and five runtime calls, writing measured JSON/CSV to `results/`. Values are generated locally and are not hard-coded; the report is [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md).
+Run `python benchmarks/adaptive_cpu.py` with a locally built TVM-TIRx compiler and C target. It uses deterministic float32 elementwise, reduction, matrix-multiplication, and multi-intermediate-chain tensors, with five compile samples and five runtime calls, writing measured JSON to `results/`. Values are generated locally and are not hard-coded; the report is [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md).
 
 ### Reproducibility, Limitations, and Conclusion
 
