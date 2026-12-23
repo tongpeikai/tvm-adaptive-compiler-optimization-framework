@@ -1,6 +1,5 @@
 """Dependency-safe optional pass scheduling."""
 
-
 PASS_DEPENDENCIES = {"RemoveNoOp": ("Simplify",), "Lower": ("RemoveNoOp",)}
 
 

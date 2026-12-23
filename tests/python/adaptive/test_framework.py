@@ -1,13 +1,19 @@
 import pytest
 
 tvm = pytest.importorskip("tvm")
-import tvm_tirx
-from tvm import te
-from tvm.adaptive import (AdaptiveConfig, ArtifactCache, ComplexityAnalyzer,
-                          CostModel, MemoryPlanner, RegressionGuard)
-from tvm.adaptive.cache import CacheIndex
-from tvm.adaptive.memory import LifetimePlanner, TensorInterval
-from tvm.adaptive.scheduler import topological_passes, choose_passes
+import tvm_tirx  # noqa: E402
+from tvm import te  # noqa: E402
+from tvm.adaptive import (  # noqa: E402
+    AdaptiveConfig,
+    ArtifactCache,
+    ComplexityAnalyzer,
+    CostModel,
+    MemoryPlanner,
+    RegressionGuard,
+)
+from tvm.adaptive.cache import CacheIndex  # noqa: E402
+from tvm.adaptive.memory import LifetimePlanner, TensorInterval  # noqa: E402
+from tvm.adaptive.scheduler import choose_passes, topological_passes  # noqa: E402
 
 
 def test_analyzer_and_cost_model_use_real_tir():
@@ -27,6 +33,7 @@ def test_budget_is_a_real_gate():
     b = te.compute((n,), lambda i: a[i] + 1, name="b")
     mod = tvm_tirx.IRModule({"main": te.create_function([a, b])})
     from tvm.adaptive import AdaptiveCompiler
+
     with pytest.raises(MemoryError):
         AdaptiveCompiler(AdaptiveConfig(memory_budget_bytes=0)).compile(mod)
 
@@ -37,10 +44,13 @@ def test_disabled_mode_is_explicit():
 
 def test_cost_model_changes_scheduler_decision():
     from tvm.adaptive import AdaptiveCompiler
+
     cfg = AdaptiveConfig(scheduler=True, cost_model=True)
     assert AdaptiveCompiler._should_schedule(cfg, {"score": 1e-11})
     assert not AdaptiveCompiler._should_schedule(cfg, {"score": 1e-9})
-    assert AdaptiveCompiler._should_schedule(AdaptiveConfig(scheduler=True, cost_model=False), {"score": 99})
+    assert AdaptiveCompiler._should_schedule(
+        AdaptiveConfig(scheduler=True, cost_model=False), {"score": 99}
+    )
 
 
 def test_real_compile_records_cost_controlled_pass_selection(tmp_path):
@@ -59,7 +69,10 @@ def test_real_compile_records_cost_controlled_pass_selection(tmp_path):
     modeled_passes = modeled_event["passes"]
     unmodeled_passes = unmodeled_event["passes"]
     assert modeled_event["cost"]["score"] > 0
-    assert modeled_passes != unmodeled_passes or modeled_event["scheduler_decision"] != unmodeled_event["scheduler_decision"]
+    assert (
+        modeled_passes != unmodeled_passes
+        or modeled_event["scheduler_decision"] != unmodeled_event["scheduler_decision"]
+    )
 
 
 def test_cache_key_and_lru_boundary(tmp_path):
@@ -69,10 +82,13 @@ def test_cache_key_and_lru_boundary(tmp_path):
     assert key_a != key_b
     (tmp_path / (key_a + ".so")).write_bytes(b"a")
     (tmp_path / (key_b + ".so")).write_bytes(b"b")
-    cache.index[key_a] = 1; cache.index[key_b] = 2
+    cache.index[key_a] = 1
+    cache.index[key_b] = 2
     cache.get(key_a)
     key_c = cache.key("ir-c", "c", AdaptiveConfig(), None)
-    (tmp_path / (key_c + ".so")).write_bytes(b"c"); cache.index[key_c] = 1; cache._trim()
+    (tmp_path / (key_c + ".so")).write_bytes(b"c")
+    cache.index[key_c] = 1
+    cache._trim()
     assert (tmp_path / (key_a + ".so")).exists() and len(list(tmp_path.glob("*.so"))) <= 2
 
 
@@ -89,21 +105,32 @@ def test_c_target_compile_jit_and_numerical_guard(tmp_path):
     b = te.compute((n,), lambda i: a[i] * 1.25 + 2, name="b")
     mod = tvm_tirx.IRModule({"main": te.create_function([a, b])})
     from tvm.adaptive import AdaptiveCompiler
-    executable = AdaptiveCompiler(
-        AdaptiveConfig(cache=False, cache_dir=str(tmp_path))).compile(mod, target="c")
+
+    executable = AdaptiveCompiler(AdaptiveConfig(cache=False, cache_dir=str(tmp_path))).compile(
+        mod, target="c"
+    )
     runtime = executable.jit()
     np = __import__("numpy")
-    raw = np.empty(n + 16, dtype="float32"); raw_y = np.empty(n + 16, dtype="float32")
-    offset = (-raw.ctypes.data) % 64 // 4; offset_y = (-raw_y.ctypes.data) % 64 // 4
-    x = raw[offset:offset + n]; y = raw_y[offset_y:offset_y + n]
+    raw = np.empty(n + 16, dtype="float32")
+    raw_y = np.empty(n + 16, dtype="float32")
+    offset = (-raw.ctypes.data) % 64 // 4
+    offset_y = (-raw_y.ctypes.data) % 64 // 4
+    x = raw[offset : offset + n]
+    y = raw_y[offset_y : offset_y + n]
     x[:] = __import__("numpy").arange(n, dtype="float32")
     runtime.get_function("main")(x, y)
     assert __import__("numpy").allclose(y, x * 1.25 + 2)
 
 
 def test_pass_dependencies_are_topological_and_deterministic():
-    assert topological_passes(["RemoveNoOp"], ["Simplify", "RemoveNoOp"]) == ["Simplify", "RemoveNoOp"]
-    assert choose_passes(AdaptiveConfig(), {"score": 1e-12}, ["Simplify", "RemoveNoOp"]) == ["Simplify", "RemoveNoOp"]
+    assert topological_passes(["RemoveNoOp"], ["Simplify", "RemoveNoOp"]) == [
+        "Simplify",
+        "RemoveNoOp",
+    ]
+    assert choose_passes(AdaptiveConfig(), {"score": 1e-12}, ["Simplify", "RemoveNoOp"]) == [
+        "Simplify",
+        "RemoveNoOp",
+    ]
 
 
 def test_pass_dependency_failure_is_safe():
@@ -112,9 +139,14 @@ def test_pass_dependency_failure_is_safe():
 
 
 def test_lifetime_planner_reuses_non_overlapping_buffers():
-    plan = LifetimePlanner().plan_intervals([
-        TensorInterval("a", 0, 1, 64), TensorInterval("b", 2, 3, 64),
-        TensorInterval("c", 1, 4, 128)], 256)
+    plan = LifetimePlanner().plan_intervals(
+        [
+            TensorInterval("a", 0, 1, 64),
+            TensorInterval("b", 2, 3, 64),
+            TensorInterval("c", 1, 4, 128),
+        ],
+        256,
+    )
     assert plan["within_budget"] and plan["reuse_count"] >= 1
     assert plan["peak_bytes"] <= 192
 
@@ -148,4 +180,5 @@ def test_cache_index_lru_eviction(tmp_path):
 
 def test_regression_guard_rejects_nan():
     import numpy as np
+
     assert not RegressionGuard().check(np.array([1.0]), np.array([np.nan]))["correct"]

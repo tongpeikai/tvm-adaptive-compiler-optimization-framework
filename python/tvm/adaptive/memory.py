@@ -1,4 +1,5 @@
 """Conservative tensor lifetime and budget planning for adaptive compilation."""
+
 from dataclasses import dataclass
 
 
@@ -35,8 +36,13 @@ class LifetimePlanner:
             assignments[item.name] = {"offset": slot, "size": item.nbytes, "reused": bool(reuse)}
             active.append((item.last_use, slot, size))
             peak = max(peak, sum(x[2] for x in active))
-        return {"peak_bytes": peak, "budget_bytes": budget, "within_budget": peak <= budget,
-                "assignments": assignments, "reuse_count": sum(x["reused"] for x in assignments.values())}
+        return {
+            "peak_bytes": peak,
+            "budget_bytes": budget,
+            "within_budget": peak <= budget,
+            "assignments": assignments,
+            "reuse_count": sum(x["reused"] for x in assignments.values()),
+        }
 
 
 def conservative_intervals(metrics):
